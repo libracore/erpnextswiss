@@ -16,8 +16,8 @@ frappe.ui.form.on('Payment Proposal', {
                 'method': 'has_active_ebics_connection',
                 'doc': frm.doc,
                 'callback': function(response) {
-                    if (response.message.toString() !== "0") {
-                        locals.ebics_connection = response.message[0]['name'];
+                    if ((response.message) && (response.message.toString() !== "0")) {
+                        locals.ebics_connection = response.message;
                         frm.add_custom_button(__("Transmit by ebics"), function() {
                             transmit_ebics(frm);
                         }).addClass("btn-success");

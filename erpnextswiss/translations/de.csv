@@ -651,3 +651,12 @@ from {0},ab {0}
 Quellensteuer row {0}: municipality of residence is required,Quellensteuer Zeile {0}: Wohnsitzgemeinde ist erforderlich
 Municipality of residence; its BFS number goes into the declaration,Wohnsitzgemeinde; ihre BFS-Nummer erscheint in der Abrechnung
 No municipalities imported yet. Quellensteuer records need the municipality of residence for its BFS number: import bfsnr_municipality.csv from the app folder erpnextswiss/public/res in the Municipality list.,Es sind noch keine Gemeinden importiert. Die Quellensteuerdaten benötigen die Wohnsitzgemeinde für deren BFS-Nummer: bitte bfsnr_municipality.csv aus dem App-Ordner erpnextswiss/public/res in der Gemeindeliste importieren.
+Payments transferred using ebics,Zahlungen per ebics übertragen
+Transmitting...,Übertragung läuft...
+"Transmit this payment proposal to the bank using ebics connection {0}?","Diesen Zahlungsvorschlag per ebics-Verbindung {0} an die Bank übertragen?"
+ebics connection {0} is not activated,ebics-Verbindung {0} ist nicht aktiviert
+Only submitted payment proposals can be transmitted,Nur gebuchte Zahlungsvorschläge können übertragen werden
+"Transmitted by ebics ({0}), order ID {1}","Per ebics übertragen ({0}), Auftrags-ID {1}"
+"Pattern {0} matched, but no party found. Please set the default customer/supplier in the ERPNextSwiss Settings.","Regel {0} trifft zu, aber es wurde keine Partei gefunden. Bitte Standardkunde/-lieferant in den ERPNextSwiss Einstellungen hinterlegen."
+camt.053 Version,camt.053-Version
+Bank Wizard Pattern,Bankassistent-Regel

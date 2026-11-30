@@ -106,17 +106,15 @@ function start_bank_wizard() {
                         clear_dialog_content();
                     },
                     'primary_action_label': __('Close'),
-                    'title': __('Bank Wizard')
+                    'title': __('Bank Wizard'),
+                    'size': 'extra-large'
                 });
+                // use the available width also below the extra-large breakpoint (bootstrap: >= 1200px only)
+                d.$wrapper.find('.modal-dialog').css('max-width', 'min(1140px, calc(100vw - 2rem))');
                 d.no_cancel();
                 d.show();
                 
                 setTimeout(function () {
-                    let modals = document.getElementsByClassName("modal-dialog");
-                    if (modals.length > 0) {
-                        modals[modals.length - 1].style.width = "1000px";
-                    }
-                    
                     // wait for the dialog to be ready to attach handlers
                     attach_button_handlers(pending_transactions);
                 }, 300);

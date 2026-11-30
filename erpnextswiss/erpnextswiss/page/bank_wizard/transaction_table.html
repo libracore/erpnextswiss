@@ -1,3 +1,4 @@
+<div class="table-responsive">
 <table class="table">
     <tr>
         <th style="width: 100px; ">{{ _("Date") }}</th>
@@ -8,8 +9,8 @@
     </tr>
     {% for transaction in transactions %}
     <tr id="row-transaction-{{ transaction.txid }}">
-        <td>{{ frappe.utils.get_datetime(transaction.date).strftime("%d.%m.%Y") }}</td>
-        <td style="text-align: right; " >
+        <td style="white-space: nowrap; ">{{ frappe.utils.get_datetime(transaction.date).strftime("%d.%m.%Y") }}</td>
+        <td style="text-align: right; white-space: nowrap; " >
             
             {% if transaction.credit_debit == "DBIT" %}
                 <span class="octicon octicon-repo-pull"></span>
@@ -19,7 +20,7 @@
             {{ transaction.currency }} {{ "{:,.2f}".format(transaction.amount or 0).replace(",", "`") }}
         </td>
         <td>{{ transaction.party_name }}{% if transaction.party_address %}<br> {{ transaction.party_address }}{% endif %}</td>
-        <td>{{ transaction.transaction_reference }}</td>
+        <td style="overflow-wrap: anywhere; ">{{ transaction.transaction_reference }}</td>
         <td>
           {% if transaction.credit_debit == "DBIT" %}
             <!-- Supplier -->
@@ -66,3 +67,4 @@
     </tr>
     {% endfor %}
 </table>
+</div>

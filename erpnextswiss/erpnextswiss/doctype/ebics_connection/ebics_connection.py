@@ -16,6 +16,7 @@ except:
 from frappe import _
 from frappe.utils.file_manager import save_file
 from frappe.utils.password import get_decrypted_password
+from frappe.utils import cint
 from datetime import datetime
 
 class ebicsConnection(Document):
@@ -181,25 +182,44 @@ class ebicsConnection(Document):
             frappe.throw( "{0}".format(err), _("Error") )
         return
 
-    @frappe.whitelist()
     def execute_payment(self, payment_proposal):
-        payment = frappe.get_doc("Payment Proposal", payment_proposal)
+        """
+        Upload the pain.001 of a payment proposal to the bank
         
-        # ebics v3.0 BTU/BTD
-        CCT = BusinessTransactionFormat(
-            service='MCT',
-            msg_name='pain.001',
-            scope=(self.get('scope') or 'CH')
-        )
+        H005 (ebics 3.0): BTU with BTF MCT/CH/pain.001/<version>
+        H004 (ebics 2.5): XE2 (Swiss pain.001) for scope CH, CCT otherwise
+        """
+        if not cint(self.activated):
+            frappe.throw( _("ebics connection {0} is not activated").format(self.name) )
+            
+        payment = frappe.get_doc("Payment Proposal", payment_proposal)
+        if payment.docstatus != 1:
+            frappe.throw( _("Only submitted payment proposals can be transmitted") )
         
         # generate content
         xml_transaction = payment.create_bank_file()['content']
         
-        # upload data using v3.0 (H005)
         client = self.get_client()
-        data = client.BTD(CCT, xml_transaction)
+        if self.ebics_version == "H005":
+            # ebics v3.0 BTU
+            CCT = BusinessTransactionFormat(
+                service='MCT',
+                msg_name='pain.001',
+                scope=(self.get('scope') or 'CH'),
+                version=get_pain_version()
+            )
+            order_id = client.BTU(CCT, xml_transaction.encode("utf-8"))
+        else:
+            # ebics v2.5
+            if (self.get('scope') or 'CH') == 'CH':
+                order_id = client.XE2(xml_transaction)
+            else:
+                order_id = client.CCT(xml_transaction)
         
-        return
+        payment.add_comment("Comment", _("Transmitted by ebics ({0}), order ID {1}").format(self.name, order_id))
+        frappe.db.commit()
+        
+        return order_id
         
             
     def get_transactions(self, date, debug=False):
@@ -214,7 +234,8 @@ class ebicsConnection(Document):
                     service='EOP',
                     msg_name='camt.053',
                     scope=(self.get('scope') or 'CH'),
-                    container='ZIP'
+                    container='ZIP',
+                    version=(self.get('camt_version') or '08')
                 )
 
                 # download data using v3.0 (H005)
@@ -272,3 +293,30 @@ class ebicsConnection(Document):
         except Exception as err:
             frappe.throw( "{0}".format(err), _("Error") )
         return
+
+def get_pain_version():
+    """
+    Derive the pain.001 message version for the BTF from the ERPNextSwiss Settings (e.g. "09CH03" -> "09")
+    """
+    xml_version = frappe.get_value("ERPNextSwiss Settings", "ERPNextSwiss Settings", "xml_version") or "09"
+    return xml_version[:2]
+
+@frappe.whitelist()
+def execute_payment(ebics_connection, payment_proposal):
+    """
+    Endpoint for the payment proposal: transmit the payment file using the given ebics connection
+    """
+    if not frappe.has_permission("Payment Proposal", "submit", doc=payment_proposal):
+        frappe.throw( _("Not permitted"), frappe.PermissionError )
+    if not frappe.has_permission("ebics Connection", "read", doc=ebics_connection):
+        frappe.throw( _("Not permitted"), frappe.PermissionError )
+        
+    conn = frappe.get_doc("ebics Connection", ebics_connection)
+    try:
+        order_id = conn.execute_payment(payment_proposal)
+    except frappe.ValidationError:
+        raise
+    except Exception as err:
+        frappe.log_error("{0}".format(err), _("ebics Interface Error") )
+        frappe.throw( "{0}".format(err), _("Error") )
+    return {'order_id': order_id}

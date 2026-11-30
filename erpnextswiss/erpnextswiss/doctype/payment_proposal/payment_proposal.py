@@ -550,20 +550,30 @@ class PaymentProposal(Document):
         
     @frappe.whitelist()
     def has_active_ebics_connection(self):
+        """
+        Find an activated ebics connection for this payment proposal:
+        prefer the connection that already delivered statements for the pay from account,
+        otherwise fall back to an activated connection of the company
+        """
         statements = frappe.db.sql("""
-            SELECT `ebics_connection` 
+            SELECT `tabebics Statement`.`ebics_connection`
             FROM `tabebics Statement`
-            WHERE `account` = "{account}"
-            ORDER BY `creation` DESC;
-            """.format(account=self.pay_from_account), as_dict=True)
+            JOIN `tabebics Connection` ON `tabebics Connection`.`name` = `tabebics Statement`.`ebics_connection`
+            WHERE `tabebics Statement`.`account` = %(account)s
+              AND `tabebics Connection`.`activated` = 1
+            ORDER BY `tabebics Statement`.`creation` DESC
+            LIMIT 1;
+            """, {'account': self.pay_from_account}, as_dict=True)
         if len(statements) > 0:
-            connections = frappe.db.sql("""
-            SELECT `activated`, `name` 
-            FROM `tabebics Connection`
-            WHERE `name` = "{conn}";
-            """.format(conn=statements[0]['ebics_connection']), as_dict=True)
-            if len(connections) > 0:
-                return connections[0]['name']
+            return statements[0]['ebics_connection']
+        
+        connections = frappe.get_all("ebics Connection", 
+            filters={'company': self.company, 'activated': 1},
+            fields=['name'],
+            order_by='creation ASC'
+        )
+        if len(connections) > 0:
+            return connections[0]['name']
         return 0
         
 # this function will create a new payment proposal

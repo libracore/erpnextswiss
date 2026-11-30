@@ -158,14 +158,24 @@ function recalculate_total(frm) {
 }
 
 function transmit_ebics(frm) {
-    frappe.call({
-        'method': 'erpnextswiss.erpnextswiss.doctype.ebics_conncetion.ebics_connection.execute_payment',
-        'args': {
-            'ebics_connection': locals.ebics_connection,
-            'payment_proposal': frm.doc.name
-        },
-        'callback': function (response) {
-            frappe.msgprint( __("Payments transferred using ebics") );
+    frappe.confirm(
+        __("Transmit this payment proposal to the bank using ebics connection {0}?").replace("{0}", locals.ebics_connection),
+        function () {
+            frappe.call({
+                'method': 'erpnextswiss.erpnextswiss.doctype.ebics_connection.ebics_connection.execute_payment',
+                'args': {
+                    'ebics_connection': locals.ebics_connection,
+                    'payment_proposal': frm.doc.name
+                },
+                'freeze': true,
+                'freeze_message': __("Transmitting..."),
+                'callback': function (response) {
+                    if (response.message) {
+                        frappe.msgprint( __("Payments transferred using ebics") + " (Order ID: " + response.message.order_id + ")" );
+                        frm.reload_doc();
+                    }
+                }
+            });
         }
-    });
+    );
 }

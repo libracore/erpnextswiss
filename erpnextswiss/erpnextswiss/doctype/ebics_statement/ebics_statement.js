@@ -253,6 +253,30 @@ function attach_button_handlers(transactions) {
                     create_payment_entry(payment, transaction.txid);
                 });
             }
+            // pattern match (payables)
+            var button = document.getElementById("btn-quick-pattern-pay-" + transaction.txid);
+            if (button) {
+                button.addEventListener("click", function(e) {
+                    e.target.disabled = true;
+                    var payment = {
+                        'amount': transaction.amount,
+                        'date': transaction.date,
+                        'paid_from': bank_account,
+                        'paid_to': payable_account,
+                        'reference_no': transaction.unique_reference,
+                        'type': "Pay",
+                        'party_type': "Supplier",
+                        'party': (transaction.party_match || default_supplier),
+                        'references': transaction.invoice_matches,
+                        'remarks': (transaction.transaction_reference + ", " + transaction.party_name + ", " + transaction.party_address),
+                        'auto_submit': 1,
+                        'party_iban': transaction.party_iban,
+                        'company': company,
+                        'pattern': transaction.pattern
+                    }
+                    create_payment_entry(payment, transaction.txid);
+                });
+            }
         } else {
             // sales invoice match
             var button = document.getElementById("btn-close-sinv-" + transaction.txid);
@@ -314,6 +338,30 @@ function attach_button_handlers(transactions) {
                         'remarks': (transaction.transaction_reference + ", " + transaction.party_name + ", " + transaction.party_address),
                         'party_iban': transaction.party_iban,
                         'company': company
+                    }
+                    create_payment_entry(payment, transaction.txid);
+                });
+            }
+            // pattern match (receivables)
+            var button = document.getElementById("btn-quick-pattern-rec-" + transaction.txid);
+            if (button) {
+                button.addEventListener("click", function(e) {
+                    e.target.disabled = true;
+                    var payment = {
+                        'amount': transaction.amount,
+                        'date': transaction.date,
+                        'paid_from': receivable_account,
+                        'paid_to': bank_account,
+                        'reference_no': transaction.unique_reference,
+                        'type': "Receive",
+                        'party_type': "Customer",
+                        'party': (transaction.party_match || default_customer),
+                        'references': transaction.invoice_matches,
+                        'remarks': (transaction.transaction_reference + ", " + transaction.party_name + ", " + transaction.party_address),
+                        'auto_submit': 1,
+                        'party_iban': transaction.party_iban,
+                        'company': company,
+                        'pattern': transaction.pattern
                     }
                     create_payment_entry(payment, transaction.txid);
                 });

@@ -11,7 +11,7 @@ import time
 from erpnextswiss.erpnextswiss.common_functions import get_building_number, get_street_name, get_pincode, get_city, get_primary_address, split_address_to_street_and_building
 from erpnextswiss.erpnextswiss.xml import validate_xml_against_xsd
 import html          # used to escape xml content
-from frappe.utils import cint, get_url_to_form, rounded
+from frappe.utils import cint, get_url_to_form, rounded, getdate
 from unidecode import unidecode     # used to remove German/French-type special characters from bank identifieres
 import os
 import re
@@ -428,7 +428,7 @@ class PaymentProposal(Document):
                 'id': "PMTINF-{0}-{1}".format(self.name, transaction_count),   # unique (in this file) identification for the payment ( e.g. PMTINF-01, PMTINF-PE-00005 )
                 'method': "TRF",             # payment method (TRF or TRA, no impact in Switzerland)
                 'batch': "true",             # batch booking (true or false; recommended true)
-                'required_execution_date': "{0}".format(payment.execution_date.split(" ")[0]),         # Requested Execution Date (e.g. 2010-02-22, remove time element)
+                'required_execution_date': getdate(payment.execution_date).strftime("%Y-%m-%d"),         # Requested Execution Date (e.g. 2010-02-22, remove time element)
                 'debtor': {                    # debitor (technically ignored, but recommended)  
                     'name': html.escape(self.company),
                     'account': "{0}".format(payment_account.iban.replace(" ", "")),

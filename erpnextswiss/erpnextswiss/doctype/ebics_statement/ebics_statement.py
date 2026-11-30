@@ -4,8 +4,9 @@
 
 import frappe
 from frappe.model.document import Document
-from erpnextswiss.erpnextswiss.page.bank_wizard.bank_wizard import read_camt053_meta, read_camt053, make_payment_entry, get_default_accounts
+from erpnextswiss.erpnextswiss.page.bank_wizard.bank_wizard import read_camt053_meta, read_camt053, make_payment_entry, get_default_accounts, apply_bank_wizard_patterns
 from frappe import _
+from frappe.utils import flt
 import ast
 
 class ebicsStatement(Document):
@@ -41,9 +42,10 @@ class ebicsStatement(Document):
         account_matches = frappe.db.sql("""
             SELECT `name`, `company`
             FROM `tabAccount`
-            WHERE REPLACE(`iban`, " ", "") = "{iban}" AND `account_type` = "Bank";
-            """.format(iban=(meta.get('iban') or "").replace(" ", "")), as_dict=True)
-        print("{0}".format(account_matches))
+            WHERE REPLACE(`iban`, " ", "") = %(iban)s AND `account_type` = "Bank";
+            """, {'iban': (meta.get('iban') or "").replace(" ", "")}, as_dict=True)
+        if debug:
+            print("{0}".format(account_matches))
         if len(account_matches) > 0:
             self.account = account_matches[0]['name']
             self.company = account_matches[0]['company']
@@ -99,6 +101,8 @@ class ebicsStatement(Document):
         Analyse transactions and if possible, match them
         """
         default_accounts = get_default_accounts(company=self.company)
+        default_customer = frappe.get_value("ERPNextSwiss Settings", "ERPNextSwiss Settings", "default_customer")
+        default_supplier = frappe.get_value("ERPNextSwiss Settings", "ERPNextSwiss Settings", "default_supplier")
         
         for t in self.transactions:
             # if matched amount equals the transaction amount, create and submit payment
@@ -154,7 +158,49 @@ class ebicsStatement(Document):
                     t.payment_entry = payment.get('payment_entry')
                     t.status = "Completed"
                 except Exception as err:
-                    t.status == "Error"
+                    # keep status pending, so that it can be handled manually in the bank wizard
+                    t.remarks = "{0}".format(err)
+                    
+            elif t.status == "Pending" and not t.payment_entry and t.pattern and flt(t.matched_amount) != flt(t.amount):
+                # not fully matched, but a bank wizard pattern applies (same as the quick pattern button in the bank wizard)
+                payment = {
+                    'amount': t.amount,
+                    'date': t.date,
+                    'reference_no': t.unique_reference,
+                    'party_iban': t.party_iban,
+                    'references': t.invoice_matches,
+                    'remarks': "{0}, {1}, {2}".format(t.transaction_reference or "", t.party_name or "", t.party_address or ""),
+                    'auto_submit': 1,
+                    'company': self.company,
+                    'pattern': t.pattern
+                }
+                if t.credit_debit == "DBIT":
+                    payment.update({
+                        'paid_from': self.account,
+                        'paid_to': default_accounts.get('payable_account'),
+                        'type': "Pay",
+                        'party_type': "Supplier",
+                        'party': t.party_match or default_supplier
+                    })
+                else:
+                    payment.update({
+                        'paid_from': default_accounts.get('receivable_account'),
+                        'paid_to': self.account,
+                        'type': "Receive",
+                        'party_type': "Customer",
+                        'party': t.party_match or default_customer
+                    })
+                    
+                if not payment.get('party'):
+                    t.remarks = _("Pattern {0} matched, but no party found. Please set the default customer/supplier in the ERPNextSwiss Settings.").format(t.pattern)
+                    continue
+                    
+                try:
+                    payment = make_payment_entry(**payment)
+                    t.payment_entry = payment.get('payment_entry')
+                    t.status = "Completed"
+                except Exception as err:
+                    # keep status pending, so that it can be handled manually in the bank wizard
                     t.remarks = "{0}".format(err)
         
         # save

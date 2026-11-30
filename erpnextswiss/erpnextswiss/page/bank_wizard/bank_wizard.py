@@ -737,37 +737,52 @@ def read_camt_transactions(transaction_entries, account, settings, debug=False, 
                     txns.append(new_txn)
 
     # check against bank wizard patterns
+    apply_bank_wizard_patterns(txns)
+                
+    return txns
+
+def apply_bank_wizard_patterns(txns):
+    """
+    Check transactions against the active Bank Wizard Patterns and set txn['pattern'] on the first match
+    
+    Also used by the ebics Statement
+    """
     patterns = frappe.get_all("Bank Wizard Pattern", filters={'disabled': 0}, fields=['name', 'target_field', 'operator', 'value'])
-    if len(patterns) > 0:
-        FIELD_MAP = {
-            "Transaction Reference": "transaction_reference",
-            "Party Name": "party_name",
-            "Party Address": "party_address",
-            "Amount": "amount",
-            "Unallocated_amount": "unallocated_amount"
-        }
-        for txn in txns:
-            txn['unallocated_amount'] = flt(txn['amount']) - flt(txn['matched_amount'])
-            txn['amount'] = flt(txn['amount'])
-            for p in patterns:
-                frappe.log_error(title="Bank Wizard Pattern", message="{0}: {1}".format(p['value'], type(p['value'])))
-                try:
-                    if p['operator'] == "=":
-                        if (type(txn[FIELD_MAP[p['target_field']]]) == float and txn[FIELD_MAP[p['target_field']]] == flt(p['value'])) \
-                            or txn[FIELD_MAP[p['target_field']]] == p['value']:
-                        
-                            txn['pattern'] = p['name']
-                        break
-                    elif p['operator'] == "includes" and p['value'] in txn[FIELD_MAP[p['target_field']]]:
-                        txn['pattern'] = p['name']
-                        break
-                    elif p['operator'] == "&lt;" and type(txn[FIELD_MAP[p['target_field']]]) == float and flt(txn[FIELD_MAP[p['target_field']]]) < flt(p['value']):
-                        txn['pattern'] = p['name']
-                        break
-                except Exception as err:
-                    frappe.log_error(title="Bank Wizard: Pattern Error", message=err)
-                
-                
+    if len(patterns) == 0:
+        return txns
+        
+    FIELD_MAP = {
+        "Transaction Reference": "transaction_reference",
+        "Party Name": "party_name",
+        "Party Address": "party_address",
+        "Amount": "amount",
+        "Unallocated Amount": "unallocated_amount"
+    }
+    NUMERIC_FIELDS = ["amount", "unallocated_amount"]
+    for txn in txns:
+        txn['amount'] = flt(txn.get('amount'))
+        txn['unallocated_amount'] = flt(txn.get('amount')) - flt(txn.get('matched_amount'))
+        for p in patterns:
+            try:
+                field = FIELD_MAP.get(p['target_field'])
+                if not field:
+                    continue
+                value = txn.get(field)
+                matched = False
+                if p['operator'] == "=":
+                    if field in NUMERIC_FIELDS:
+                        matched = flt(value) == flt(p['value'])
+                    else:
+                        matched = (value or "") == (p['value'] or "")
+                elif p['operator'] == "includes":
+                    matched = (p['value'] or "") in "{0}".format(value or "")
+                elif p['operator'] in ("&lt;", "<"):
+                    matched = field in NUMERIC_FIELDS and flt(value) < flt(p['value'])
+                if matched:
+                    txn['pattern'] = p['name']
+                    break
+            except Exception as err:
+                frappe.log_error(title="Bank Wizard: Pattern Error", message="{0}: {1}".format(p['name'], err))
     return txns
 
 @frappe.whitelist()
@@ -882,9 +897,9 @@ def make_payment_entry(amount, date, reference_no, paid_from=None, paid_to=None,
                     'cost_center': deduction.deduction_cost_center,
                     'amount': amount
                 })
-            pattern_entry.save()
-            frappe.db.commit()
-            break
+                pattern_entry.save()
+                frappe.db.commit()
+                break
     # automatically submit if enabled
     if auto_submit:
         matched_entry = frappe.get_doc("Payment Entry", new_entry.name) # include changes from reference

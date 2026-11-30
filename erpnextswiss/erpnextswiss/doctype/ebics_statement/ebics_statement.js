@@ -139,13 +139,59 @@ function attach_button_handlers(transactions) {
     var company = cur_frm.doc.company;
     var intermediate_account = locals.bank_wizard.intermediate_account;
     var payable_account = locals.bank_wizard.payable_account;
-    var expense_payable_account = locals.bank_wizard.payable_account;
+    var expense_payable_account = locals.bank_wizard.expense_payable_account;
     var receivable_account = locals.bank_wizard.receivable_account;
     var default_customer = locals.bank_wizard.default_customer;
     var default_supplier = locals.bank_wizard.default_supplier;
     transactions.forEach(function (transaction) {
         // add generic payables/receivables handler
         if (transaction.credit_debit == "DBIT") {
+            // quick match (purchase invoice)
+            var button = document.getElementById("btn-quick-pinv-" + transaction.txid);
+            if (button) {
+                button.addEventListener("click", function(e) {
+                    e.target.disabled = true;
+                    var payment = {
+                        'amount': transaction.amount,
+                        'date': transaction.date,
+                        'paid_from': bank_account,
+                        'paid_to': payable_account,
+                        'reference_no': transaction.unique_reference,
+                        'type': "Pay",
+                        'party_type': "Supplier",
+                        'party': transaction.party_match,
+                        'references': transaction.invoice_matches,
+                        'remarks': (transaction.transaction_reference + ", " + transaction.party_name + ", " + transaction.party_address),
+                        'auto_submit': 1,
+                        'party_iban': transaction.party_iban,
+                        'company': company
+                    }
+                    quick_payment_entry(payment, transaction.txid);
+                });
+            }
+            // quick match (expense claim)
+            var button = document.getElementById("btn-quick-exp-" + transaction.txid);
+            if (button) {
+                button.addEventListener("click", function(e) {
+                    e.target.disabled = true;
+                    var payment = {
+                        'amount': transaction.amount,
+                        'date': transaction.date,
+                        'paid_from': bank_account,
+                        'paid_to': expense_payable_account,
+                        'reference_no': transaction.unique_reference,
+                        'type': "Pay",
+                        'party_type': "Employee",
+                        'party': transaction.employee_match,
+                        'references': transaction.expense_matches,
+                        'remarks': (transaction.transaction_reference + ", " + transaction.party_name + ", " + transaction.party_address),
+                        'auto_submit': 1,
+                        'party_iban': transaction.party_iban,
+                        'company': company
+                    }
+                    quick_payment_entry(payment, transaction.txid);
+                });
+            }
             // purchase invoice match
             var button = document.getElementById("btn-close-pinv-" + transaction.txid);
             if (button) {
@@ -274,10 +320,33 @@ function attach_button_handlers(transactions) {
                         'company': company,
                         'pattern': transaction.pattern
                     }
-                    create_payment_entry(payment, transaction.txid);
+                    quick_payment_entry(payment, transaction.txid);
                 });
             }
         } else {
+            // quick match (sales invoice)
+            var button = document.getElementById("btn-quick-sinv-" + transaction.txid);
+            if (button) {
+                button.addEventListener("click", function(e) {
+                    e.target.disabled = true;
+                    var payment = {
+                        'amount': transaction.amount,
+                        'date': transaction.date,
+                        'paid_from': receivable_account,
+                        'paid_to': bank_account,
+                        'reference_no': transaction.unique_reference,
+                        'type': "Receive",
+                        'party_type': "Customer",
+                        'party': transaction.party_match,
+                        'references': transaction.invoice_matches,
+                        'remarks': (transaction.transaction_reference + ", " + transaction.party_name + ", " + transaction.party_address),
+                        'auto_submit': 1,
+                        'party_iban': transaction.party_iban,
+                        'company': company
+                    }
+                    quick_payment_entry(payment, transaction.txid);
+                });
+            }
             // sales invoice match
             var button = document.getElementById("btn-close-sinv-" + transaction.txid);
             if (button) {
@@ -363,7 +432,7 @@ function attach_button_handlers(transactions) {
                         'company': company,
                         'pattern': transaction.pattern
                     }
-                    create_payment_entry(payment, transaction.txid);
+                    quick_payment_entry(payment, transaction.txid);
                 });
             }
         }
@@ -406,6 +475,27 @@ function create_payment_entry(payment, txid) {
             close_entry(txid, r.message.payment_entry);
         }
     });    
+}
+
+function quick_payment_entry(payment, txid) {
+    // create and submit the payment entry without opening it (same as the quick buttons in the bank wizard)
+    frappe.call({
+        'method': "erpnextswiss.erpnextswiss.page.bank_wizard.bank_wizard.make_payment_entry",
+        'args': payment,
+        'callback': function(r) {
+            if (r.message) {
+                frappe.show_alert( __("Transaction matched") + ": <a href=\"" + r.message.link + "\" target=\"_blank\">" + r.message.payment_entry + "</a>" );
+                close_entry(txid, r.message.payment_entry);
+            }
+        },
+        'error': function() {
+            // re-enable the buttons of this row so that it can be handled otherwise
+            let table_row = document.getElementById("row-transaction-" + txid);
+            if (table_row) {
+                table_row.querySelectorAll("button").forEach(function(b) { b.disabled = false; });
+            }
+        }
+    });
 }
 
 function close_entry(txid, payment_entry) {

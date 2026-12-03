@@ -420,6 +420,9 @@ class PaymentProposal(Document):
         data['company']['iban'] = "{0}".format(payment_account.iban.replace(" ", ""))
         data['company']['bic'] = "{0}".format(payment_account.bic.replace(" ", ""))
         data['payments'] = []
+        # batch booking shows a file as one sum on the bank statement; individual booking lists each payment
+        # with creditor and end-to-end ID, so it can be matched to its invoice (salaries stay batch booked)
+        individual_booking = cint(settings.get("individual_supplier_payment_booking"))
         for payment in self.payments:
             # end-to-end identification (should be used and unique within B-level; payment entry name)
             end_to_end_id = clean_str(payment.reference, 35)
@@ -427,7 +430,7 @@ class PaymentProposal(Document):
             payment_record = {
                 'id': "PMTINF-{0}-{1}".format(self.name, transaction_count),   # unique (in this file) identification for the payment ( e.g. PMTINF-01, PMTINF-PE-00005 )
                 'method': "TRF",             # payment method (TRF or TRA, no impact in Switzerland)
-                'batch': "true",             # batch booking (true or false; recommended true)
+                'batch': "false" if individual_booking and not payment.is_salary else "true",   # batch booking (true or false)
                 'required_execution_date': getdate(payment.execution_date).strftime("%Y-%m-%d"),         # Requested Execution Date (e.g. 2010-02-22, remove time element)
                 'debtor': {                    # debitor (technically ignored, but recommended)  
                     'name': html.escape(self.company),

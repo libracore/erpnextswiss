@@ -660,3 +660,5 @@ Only submitted payment proposals can be transmitted,Nur gebuchte Zahlungsvorschl
 "Pattern {0} matched, but no party found. Please set the default customer/supplier in the ERPNextSwiss Settings.","Regel {0} trifft zu, aber es wurde keine Partei gefunden. Bitte Standardkunde/-lieferant in den ERPNextSwiss Einstellungen hinterlegen."
 camt.053 Version,camt.053-Version
 Bank Wizard Pattern,Bankassistent-Regel
+Individual booking of supplier payments,Kreditorenzahlungen als Einzelbuchung
+"Request individual booking (BtchBookg = false) for supplier payments in the payment file, so that the bank statement lists each payment with its creditor and end-to-end ID and it can be matched to its purchase invoice. Salary payments are still booked as a batch.","Kreditorenzahlungen in der Zahlungsdatei als Einzelbuchung anfordern (BtchBookg = false), damit der Kontoauszug jede Zahlung mit Empfänger und End-to-End-ID aufführt und sie der Eingangsrechnung zugeordnet werden kann. Lohnzahlungen werden weiterhin als Sammelbuchung ausgeführt."

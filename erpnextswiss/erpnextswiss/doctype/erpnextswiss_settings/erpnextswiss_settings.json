@@ -23,6 +23,7 @@
   "enable_salary_payment",
   "use_unidecode",
   "validate_xml",
+  "individual_supplier_payment_booking",
   "section_bank_wizard",
   "intermediate_account",
   "column_bank_wizard",
@@ -322,6 +323,13 @@
   },
   {
    "default": "0",
+   "description": "Request individual booking (BtchBookg = false) for supplier payments in the payment file, so that the bank statement lists each payment with its creditor and end-to-end ID and it can be matched to its purchase invoice. Salary payments are still booked as a batch.",
+   "fieldname": "individual_supplier_payment_booking",
+   "fieldtype": "Check",
+   "label": "Individual booking of supplier payments"
+  },
+  {
+   "default": "0",
    "description": "Use this to always book in account currency. This should not be used if the bank uses collective transactions.",
    "fieldname": "always_use_entry_amount",
    "fieldtype": "Check",
@@ -329,7 +337,7 @@
   }
  ],
  "issingle": 1,
- "modified": "2026-05-08 18:22:35.221229",
+ "modified": "2026-12-03 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "ERPNextSwiss",
  "name": "ERPNextSwiss Settings",

@@ -74,7 +74,7 @@
         </Amt>
         {%- if payment.service_level == "IBAN" and xml_region == "CH" and (payment.iban[0:2] not in ("CH", "LI")) and payment.currency != "EUR" %}{# type 6 payment for USD #}
         <CdtrAgt>
-            <FinInstnId><BIC>{{ payment.bic }}</BIC></FinInstnId>
+            <FinInstnId><BICFI>{{ payment.bic }}</BICFI></FinInstnId>
         </CdtrAgt>
         {%- endif %}
         <Cdtr>

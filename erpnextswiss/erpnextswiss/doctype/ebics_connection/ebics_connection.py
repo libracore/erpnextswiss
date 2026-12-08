@@ -101,8 +101,11 @@ class ebicsConnection(Document):
                 
         return
     
-    @frappe.whitelist()
+    @frappe.whitelist(methods=["POST"])
     def get_activation_wizard(self):
+        if not self.has_permission("read"):
+            frappe.throw( _("Not permitted"), frappe.PermissionError)
+            
         # determine configuration stage
         if (not self.host_id) or (not self.url) or (not self.partner_id) or (not self.user_id) or (not self.key_password):
             stage = 0
@@ -150,8 +153,10 @@ class ebicsConnection(Document):
         client = EbicsClient(bank, user, version=self.ebics_version)
         return client
     
-    @frappe.whitelist()
+    @frappe.whitelist(methods=["POST"])
     def create_keys(self):
+        if not self.has_permission("write"):
+            frappe.throw( _("Not permitted"), frappe.PermissionError)
         try:
             passphrase = get_decrypted_password("ebics Connection", self.name, "key_password", False)
             keyring = EbicsKeyRing(keys=self.get_keys_file_name(), passphrase=passphrase)
@@ -198,8 +203,10 @@ class ebicsConnection(Document):
             frappe.throw( "{0}".format(err), _("Error") )
         return
     
-    @frappe.whitelist()
+    @frappe.whitelist(methods=["POST"])
     def send_signature(self):
+        if not self.has_permission("write"):
+            frappe.throw( _("Not permitted"), frappe.PermissionError)
         try:
             client = self.get_client()
             client.INI()
@@ -210,8 +217,10 @@ class ebicsConnection(Document):
             frappe.throw( "{0}".format(err), _("Error") )
         return
     
-    @frappe.whitelist()
+    @frappe.whitelist(methods=["POST"])
     def send_keys(self):
+        if not self.has_permission("write"):
+            frappe.throw( _("Not permitted"), frappe.PermissionError)
         try:
             client = self.get_client()
             client.HIA()
@@ -222,8 +231,10 @@ class ebicsConnection(Document):
             frappe.throw( "{0}".format(err), _("Error") )
         return
     
-    @frappe.whitelist()
+    @frappe.whitelist(methods=["POST"])
     def create_ini_letter(self):
+        if not self.has_permission("write"):
+            frappe.throw( _("Not permitted"), frappe.PermissionError)
         try:
             # create ini letter
             file_name = "/tmp/ini_letter.pdf"
@@ -247,8 +258,10 @@ class ebicsConnection(Document):
             frappe.throw( "{0}".format(err), _("Error") )
         return
     
-    @frappe.whitelist()
+    @frappe.whitelist(methods=["POST"])
     def download_public_keys(self):
+        if not self.has_permission("write"):
+            frappe.throw( _("Not permitted"), frappe.PermissionError)
         try:
             client = self.get_client()
             client.HPB()
@@ -259,8 +272,10 @@ class ebicsConnection(Document):
             frappe.throw( "{0}".format(err), _("Error") )
         return
     
-    @frappe.whitelist()
+    @frappe.whitelist(methods=["POST"])
     def activate_account(self):
+        if not self.has_permission("write"):
+            frappe.throw( _("Not permitted"), frappe.PermissionError)
         try:
             passphrase = get_decrypted_password("ebics Connection", self.name, "key_password", False)
             keyring = EbicsKeyRing(keys=self.get_keys_file_name(), passphrase=passphrase)
@@ -275,7 +290,8 @@ class ebicsConnection(Document):
 
     @frappe.whitelist(methods=["POST"])
     def execute_payment(self, payment_proposal):
-        self.check_permission("write")
+        if not self.has_permission("write"):
+            frappe.throw( _("Not permitted"), frappe.PermissionError)
         payment = frappe.get_doc("Payment Proposal", payment_proposal)
         payment.check_permission("write")
         

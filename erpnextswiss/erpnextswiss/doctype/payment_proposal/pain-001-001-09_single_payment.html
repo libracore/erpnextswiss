@@ -53,7 +53,7 @@
       </DbtrAcct>
       <DbtrAgt>
           <FinInstnId>
-              <Othr><Id>NOTPROVIDED</Id></Othr>
+              <BICFI>{{ company.bic }}</BICFI>
           </FinInstnId>
       </DbtrAgt>
       {%- for payment in payments %}
@@ -74,7 +74,7 @@
         </Amt>
         {%- if payment.service_level == "IBAN" and xml_region == "CH" and payment.iban[0:2] != "CH" and payment.currency != "EUR" %}{# type 6 payment for USD #}
         <CdtrAgt>
-            <FinInstnId><BIC>{{ payment.bic }}</BIC></FinInstnId>
+            <FinInstnId><BICFI>{{ payment.bic }}</BICFI></FinInstnId>
         </CdtrAgt>
         {%- endif %}
         <Cdtr>

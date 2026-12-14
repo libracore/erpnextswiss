@@ -1,4 +1,4 @@
-# Copyright (c) 2013, libracore (https://www.libracore.com) and contributors
+# Copyright (c) 2013-2026, libracore (https://www.libracore.com) and contributors
 # For license information, please see license.txt
 
 from __future__ import unicode_literals
@@ -10,18 +10,35 @@ from erpnext.hr.doctype.leave_application.leave_application import get_leave_det
 from erpnextswiss.scripts.worktime_utils import get_worktime_overview
 
 def execute(filters=None):
-    if "HR Manager" in frappe.get_roles(frappe.session.user):
-        if filters.employee:
-            # only filtered employee
-            columns, data = get_columns(filters), get_data_of_employee(filters)
-        else:
-            # all employees
-            columns, data = get_columns(filters), get_data_of_all_employees(filters)
+    if "HR Manager" in frappe.get_roles(frappe.session.user) and not filters.employee:
+        data = get_data_of_all_employees(filters)
     else:
-        # only own employee
-        columns, data = get_columns(filters), get_data_of_employee(filters)
-    
-    return columns, data
+        # Ohne Auswahl wird sein eigener Employee angezeigt
+        data = get_data_of_employee(filters)
+
+    return get_columns(filters), data
+
+@frappe.whitelist()
+def can_select_employee():
+    if "HR Manager" in frappe.get_roles(frappe.session.user):
+        return True
+
+    own_employee = frappe.db.get_value("Employee", {"user_id": frappe.session.user}, "name")
+    filters = {"name": ["!=", own_employee]} if own_employee else {}
+    try:
+        return bool(frappe.get_list("Employee", filters=filters,
+            fields=["name"], limit_page_length=1, strict=False))
+    except frappe.PermissionError:
+        return False
+
+def get_permitted_employee(employee):
+    employee = frappe.get_doc("Employee", employee)
+    if "HR Manager" not in frappe.get_roles(frappe.session.user):
+        if employee.user_id != frappe.session.user and not frappe.get_list(
+                "Employee", filters={"name": employee.name}, fields=["name"],
+                limit_page_length=1, strict=False):
+            frappe.throw(_("Keine Berechtigung für diesen Mitarbeiter."), frappe.PermissionError)
+    return employee
 
 def get_employee_name(user):
     employee = frappe.db.sql("""SELECT `name` FROM `tabEmployee` WHERE `user_id` = '{user}'""".format(user=user), as_dict=True)
@@ -50,10 +67,13 @@ def get_columns(filters):
     
 def get_data_of_employee(filters, ignore_carryover=False):
     if filters.employee:
-        employee = frappe.get_doc("Employee", filters.employee)
+        employee = get_permitted_employee(filters.employee)
     else:
         employee_name = get_employee_name(frappe.session.user)
         employee = frappe.get_doc("Employee", employee_name)
+
+    if "HR Manager" not in frappe.get_roles(frappe.session.user):
+        filters.company = employee.company
     
     data = []
     worktime_overview = get_worktime_overview(employee.name, filters.company, filters.from_date, filters.to_date)
@@ -200,7 +220,10 @@ def get_activity_type_determinations(filters, employee):
     return times
     
 @frappe.whitelist()
-def get_company():
+def get_company(employee=None):
+    if employee:
+        return get_permitted_employee(employee).company
+
     user = frappe.session.user
     employee = frappe.db.sql("""SELECT `name` FROM `tabEmployee` WHERE `user_id` = '{user}'""".format(user=user), as_dict=True)
     try:

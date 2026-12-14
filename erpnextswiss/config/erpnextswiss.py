@@ -287,6 +287,12 @@ def get_data():
                     },
                     {
                        "type": "doctype",
+                       "name": "Brevo Settings",
+                       "label": _("Brevo"),
+                       "description": _("Brevo API")
+                    },
+                    {
+                       "type": "doctype",
                        "name": "Abacus Export File",
                        "label": _("Abacus Export File"),
                        "description": _("Abacus Export File")                   

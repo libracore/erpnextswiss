@@ -1,6 +1,7 @@
 import requests
 import frappe
 from frappe import _
+from frappe.utils.nestedset import get_root_of
 
 def get_api_credentials():
     account_uuid = frappe.db.get_single_value("AbaNinja Settings", "account_uuid")
@@ -15,8 +16,47 @@ def get_abaninja_headers(api_key):
         "Content-Type": "application/json"
     }
 
+# permissions the current user needs for each doctype a sync creates or updates
+CUSTOMER_SYNC_PERMISSIONS = {
+    "Customer": ("create", "write"),
+    "Address": ("create", "write"),
+    "Contact": ("create", "write"),
+    "Payment Term": ("create",),
+    "Payment Terms Template": ("create",),
+}
+ITEM_SYNC_PERMISSIONS = {
+    "Item": ("create", "write"),
+    "UOM": ("create",),
+    "Item Group": ("create",),
+    "Item Price": ("create", "write"),
+}
+
+def check_sync_permissions(required):
+    """Returns an error result if the session user lacks any of the required permissions, else None"""
+    missing = []
+    for doctype, ptypes in required.items():
+        missing_ptypes = [_(ptype) for ptype in ptypes if not frappe.has_permission(doctype, ptype)]
+        if missing_ptypes:
+            missing.append("{0} ({1})".format(_(doctype), ", ".join(missing_ptypes)))
+    if missing:
+        return {
+            "success": False,
+            "message": _("Insufficient permissions to run this sync. Missing: {0}").format(", ".join(missing))
+        }
+    return None
+
 @frappe.whitelist()
 def sync_abaninja_customers():
+    permission_error = check_sync_permissions(CUSTOMER_SYNC_PERMISSIONS)
+    if permission_error:
+        return permission_error
+
+    if not frappe.db.get_single_value("Selling Settings", "customer_group"):
+        return {
+            "success": False,
+            "message": _("Please set a default Customer Group in Selling Settings. It is used for new customers from AbaNinja.")
+        }
+
     # get credentials
     account_uuid, api_key = get_api_credentials()
 
@@ -96,7 +136,7 @@ def get_or_create_payment_terms_template(days):
             term_days = int(template_name)
             term_name = "{term_days} Days".format(term_days=term_days)
         except ValueError:
-            frappe.log_error("AbaNinja Terms Error", "Invalid days value received: {days_raw}".format(days_raw=days_raw))
+            frappe.log_error("AbaNinja Terms Error", "Invalid days value received: {days}".format(days=days))
             return None
 
     if not frappe.db.exists("Payment Term", term_name):
@@ -128,7 +168,7 @@ def get_or_create_payment_terms_template(days):
         return template_doc.name
 
     except Exception as e:
-        frappe.log_error("Failed to Create Payment Terms Template", "Could not build template '{template_name}'. Error:".format(template_name=template_name) + " " + {frappe.get_traceback()})
+        frappe.log_error("Failed to Create Payment Terms Template", "Could not build template '{template_name}'. Error: {traceback}".format(template_name=template_name, traceback=frappe.get_traceback()))
         return None
 
 def save_or_update_customer(company_data):             
@@ -138,17 +178,23 @@ def save_or_update_customer(company_data):
 
     customer_id = find_existing_customer(abaninja_id, tax_id, company_name)
     is_new = False
-    
+    customer_number = None
+
     # save or update customer
     if customer_id:
         customer_doc = frappe.get_doc("Customer", customer_id)
     else:
         customer_doc = frappe.new_doc("Customer")
-        customer_doc.customer_group = _("All Customer Groups")
-        customer_doc.territory = _("All Territories")
+        # a customer needs a non-group customer group (checked in sync_abaninja_customers);
+        # root names are localised, so fall back to the territory tree root by lookup
+        customer_doc.customer_group = frappe.db.get_single_value("Selling Settings", "customer_group")
+        customer_doc.territory = frappe.db.get_single_value("Selling Settings", "territory") or get_root_of("Territory")
         customer_doc.customer_type = "Company"
-        if company_data.get('customer_number'):
-            customer_doc.name = company_data.get('customer_number')
+        customer_number = str(company_data.get('customer_number') or "").strip()
+        # name new customers by their AbaNinja customer number unless that name is taken,
+        # in which case the Selling Settings naming applies
+        if customer_number and frappe.db.exists("Customer", customer_number):
+            customer_number = None
         is_new = True
 
     # find/generate payment terms
@@ -166,7 +212,11 @@ def save_or_update_customer(company_data):
     customer_doc.payment_terms = payment_terms
     customer_doc.disabled = 1 if company_data.get("is_archived") else 0
 
-    customer_doc.save(ignore_permissions=True)
+    if is_new:
+        # set_name bypasses autoname, which would otherwise discard a preset name
+        customer_doc.insert(ignore_permissions=True, set_name=customer_number or None)
+    else:
+        customer_doc.save(ignore_permissions=True)
 
     # sync related contacts and addresses
     sync_linked_addresses(customer_doc, company_data)
@@ -321,11 +371,15 @@ def sync_linked_contacts(customer_doc, company_data):
 
 @frappe.whitelist()
 def sync_abaninja_items():
+    permission_error = check_sync_permissions(ITEM_SYNC_PERMISSIONS)
+    if permission_error:
+        return permission_error
+
     # get credentials
     account_uuid, api_key = get_api_credentials()
 
     if not account_uuid or not api_key:
-        frappe.log_error("AbaNinja Sync Failed", "Syncing AbaNinja Customers failed: Missing UUID or API Key in settings.")
+        frappe.log_error("AbaNinja Sync Failed", "Syncing AbaNinja Items failed: Missing UUID or API Key in settings.")
         return {
             "success": False,
             "message": _("Error in UUID/key configuration. Please check your AbaNinja Settings.")
@@ -334,7 +388,7 @@ def sync_abaninja_items():
     url = "https://api.abaninja.ch/accounts/{0}/products/v2/products".format(account_uuid)
     headers = get_abaninja_headers(api_key)
 
-    stats = {"success": True, "inserted": 0, "updated": 0, "message": ""}
+    stats = {"success": True, "inserted": 0, "updated": 0, "skipped": 0, "message": ""}
 
     # get data from AbaNinja API
     try:
@@ -345,7 +399,7 @@ def sync_abaninja_items():
                 "success": False,
                 "message": _("AbaNinja API responded with status {0}. Check System Error Logs.").format(response.status_code)
             }
-        
+
         response_payload = response.json()
         items = response_payload.get('data', response_payload) if isinstance(response_payload, dict) else response_payload
 
@@ -361,7 +415,9 @@ def sync_abaninja_items():
 
             is_new = save_or_update_item(item)
 
-            if is_new:
+            if is_new is None:
+                stats["skipped"] += 1
+            elif is_new:
                 stats["inserted"] += 1
             else:
                 stats["updated"] += 1
@@ -378,9 +434,22 @@ def sync_abaninja_items():
             "message": _("An unexpected execution crash occurred: {0}").format(str(e))
         }
 
+def find_existing_item(abaninja_id, product_key):
+    # match by abaninja_id first (stable across item code changes), then by item code
+    if abaninja_id:
+        item = frappe.db.get_value("Item", {"abaninja_id": abaninja_id}, "name")
+        if item: return item
+
+    if product_key:
+        item = frappe.db.get_value("Item", {"item_code": product_key}, "name")
+        if item: return item
+
+    return None
+
 def save_or_update_item(item):
+    """Returns True if inserted, False if updated, None if skipped"""
     abaninja_id = item.get("productUuid") or item.get("uuid")
-    product_key = item.get("productKey")
+    product_key = str(item.get("productKey") or "").strip()
 
     # get german product name and description
     translations = item.get("translations", {})
@@ -389,17 +458,19 @@ def save_or_update_item(item):
     item_name = de_trans.get("productName") or product_key
     description = de_trans.get("productDescription") or ""
 
-    if product_key:
-        item_code = frappe.db.get_value("Item", {"item_code": product_key}, "name")
-
+    existing_item = find_existing_item(abaninja_id, product_key)
     is_new = False
-    
-    if item_code:
-        item_doc = frappe.get_doc("Item", item_code)
-    else:
+
+    if existing_item:
+        item_doc = frappe.get_doc("Item", existing_item)
+    elif product_key:
         item_doc = frappe.new_doc("Item")
         item_doc.item_code = product_key
         is_new = True
+    else:
+        # a new item needs the AbaNinja product key as item code
+        frappe.log_error("AbaNinja Item Skipped", "Product {0} ({1}) has no product key".format(abaninja_id, item_name))
+        return None
 
     # handle UOM
     uom = "Nos" # default
@@ -408,7 +479,7 @@ def save_or_update_item(item):
         uom = get_or_create_uom(unit_data)
 
     # handle item group
-    item_group_name = "All Item Groups" # default
+    item_group_name = get_root_of("Item Group") # default
     group_data = item.get("productGroup")
     if group_data:
         item_group_name = get_or_create_item_group(group_data)
@@ -434,7 +505,12 @@ def save_or_update_item(item):
             "barcode_type": "EAN"
         })
 
-    item_doc.save(ignore_permissions=True)
+    if is_new:
+        # set_name bypasses Item.autoname, so the product key stays the item code
+        # even if Stock Settings name items by naming series
+        item_doc.insert(ignore_permissions=True, set_name=product_key)
+    else:
+        item_doc.save(ignore_permissions=True)
 
     if item.get("cost"):
         update_item_price_or_cost(item_doc.name, item.get("cost"))
@@ -462,13 +538,13 @@ def get_or_create_item_group(group_data):
     group_name = group_data if isinstance(group_data, str) else group_data.get("productGroupDescription")
     
     if not group_name:
-        return "All Item Groups"
+        return get_root_of("Item Group")
 
     if not frappe.db.exists("Item Group", group_name):
         try:
             ig_doc = frappe.new_doc("Item Group")
             ig_doc.item_group_name = group_name
-            ig_doc.parent_item_group = "All Item Groups"
+            ig_doc.parent_item_group = get_root_of("Item Group")
             ig_doc.is_group = 0
             ig_doc.insert(ignore_permissions=True)
         except frappe.DuplicateEntryError:

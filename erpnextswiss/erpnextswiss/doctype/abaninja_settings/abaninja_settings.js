@@ -72,6 +72,7 @@ frappe.ui.form.on("AbaNinja Settings", {
                                 <ul>
                                     <li><b>Items Inserted:</b> ${res.inserted || 0}</li>
                                     <li><b>Items Updated:</b> ${res.updated || 0}</li>
+                                    <li><b>Items Skipped (no product key):</b> ${res.skipped || 0}</li>
                                 </ul>
                             `
                         });

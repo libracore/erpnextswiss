@@ -136,7 +136,7 @@
   {
    "fieldname": "section_revenue",
    "fieldtype": "Section Break",
-   "label": "Revenue"
+   "label": "A. Taxable supplies, other services and gratuitous supplies"
   },
   {
    "fieldname": "amended_from",
@@ -150,27 +150,27 @@
   {
    "fieldname": "amount_81",
    "fieldtype": "Currency",
-   "label": "Revenue at tax rate 19%"
+   "label": "Box 81: Taxable supplies at 19%"
   },
   {
    "fieldname": "amount_86",
    "fieldtype": "Currency",
-   "label": "Revenue at tax rate 7%"
+   "label": "Box 86: Taxable supplies at 7%"
   },
   {
    "fieldname": "amount_35",
    "fieldtype": "Currency",
-   "label": "Revenue at other tax rates"
+   "label": "Box 35: Taxable supplies at other rates"
   },
   {
    "fieldname": "amount_77",
    "fieldtype": "Currency",
-   "label": "Amount 77"
+   "label": "Box 77: Supplies by agricultural and forestry businesses under § 24 UStG to customers with a VAT ID"
   },
   {
    "fieldname": "amount_76",
    "fieldtype": "Currency",
-   "label": "Amount 76"
+   "label": "Box 76: Supplies for which tax under § 24 UStG is payable (sawmill products, beverages and alcoholic liquids)"
   },
   {
    "fieldname": "col_revenue",
@@ -179,87 +179,87 @@
   {
    "fieldname": "tax_81",
    "fieldtype": "Currency",
-   "label": "Tax 81"
+   "label": "Tax on box 81"
   },
   {
    "fieldname": "tax_86",
    "fieldtype": "Currency",
-   "label": "Tax 86"
+   "label": "Tax on box 86"
   },
   {
    "fieldname": "tax_35",
    "fieldtype": "Currency",
-   "label": "Tax 35"
+   "label": "Box 36: Tax on box 35"
   },
   {
    "fieldname": "tax_77",
    "fieldtype": "Currency",
-   "label": "Tax 77"
+   "label": "Tax on box 77 (no tax box on the form)"
   },
   {
    "fieldname": "tax_76",
    "fieldtype": "Currency",
-   "label": "Tax 76"
+   "label": "Box 80: Tax on box 76"
   },
   {
    "fieldname": "sec_ig_rev",
    "fieldtype": "Section Break",
-   "label": "Innercommunal revenue"
+   "label": "B. Exempt supplies, other services and gratuitous supplies"
   },
   {
    "fieldname": "amount_41",
    "fieldtype": "Currency",
-   "label": "Pretax with UID"
+   "label": "Box 41: Intra-Community supplies to customers with a VAT ID"
   },
   {
    "fieldname": "amount_44",
    "fieldtype": "Currency",
-   "label": "Pretax vehicles without UID"
+   "label": "Box 44: Intra-Community supplies of new vehicles to customers without a VAT ID"
   },
   {
    "fieldname": "amount_49",
    "fieldtype": "Currency",
-   "label": "Pretax vehicules outside company"
+   "label": "Box 49: Intra-Community supplies of new vehicles outside a business (§ 2a UStG)"
   },
   {
    "fieldname": "amount_43",
    "fieldtype": "Currency",
-   "label": "Pretax export"
+   "label": "Box 43: Other exempt supplies with input tax deduction (e.g. exports)"
   },
   {
    "fieldname": "amount_48",
    "fieldtype": "Currency",
-   "label": "Revenue without pretax"
+   "label": "Box 48: Exempt supplies without input tax deduction"
   },
   {
    "fieldname": "sec_ig_pur",
    "fieldtype": "Section Break",
-   "label": "Innercommunal purchases"
+   "label": "C. Intra-Community acquisitions"
   },
   {
    "fieldname": "amount_89",
    "fieldtype": "Currency",
-   "label": "IG at 19%"
+   "label": "Box 89: Taxable intra-Community acquisitions at 19%"
   },
   {
    "fieldname": "amount_93",
    "fieldtype": "Currency",
-   "label": "IG at 7%"
+   "label": "Box 93: Taxable intra-Community acquisitions at 7%"
   },
   {
    "fieldname": "amount_95",
    "fieldtype": "Currency",
-   "label": "IG other rate"
+   "label": "Box 95: Taxable intra-Community acquisitions at other rates"
   },
   {
    "fieldname": "amount_94",
    "fieldtype": "Currency",
-   "label": "New vehicules"
+   "label": "Box 94: Intra-Community acquisitions of new vehicles from suppliers without a VAT ID"
   },
   {
    "fieldname": "amount_91",
    "fieldtype": "Currency",
-   "label": "Amount 91"
+   "label": "Box 91: Exempt intra-Community acquisitions of certain goods and investment gold (§§ 4b and 25c UStG)"
   },
   {
    "fieldname": "col_ig_pur",
@@ -268,42 +268,42 @@
   {
    "fieldname": "tax_89",
    "fieldtype": "Currency",
-   "label": "Tax 89"
+   "label": "Tax on box 89"
   },
   {
    "fieldname": "tax_93",
    "fieldtype": "Currency",
-   "label": "Tax 93"
+   "label": "Tax on box 93"
   },
   {
    "fieldname": "tax_95",
    "fieldtype": "Currency",
-   "label": "Tax 95 (98)"
+   "label": "Box 98: Tax on box 95"
   },
   {
    "fieldname": "tax_94",
    "fieldtype": "Currency",
-   "label": "Tax 94 (96)"
+   "label": "Box 96: Tax on box 94"
   },
   {
    "fieldname": "sec_reverse_charge",
    "fieldtype": "Section Break",
-   "label": "Reverse Charge"
+   "label": "D. Recipient liable for the tax (§ 13b UStG)"
   },
   {
    "fieldname": "amount_46",
    "fieldtype": "Currency",
-   "label": "Amount 46"
+   "label": "Box 46: Services under § 3a (2) UStG of a business established in another EU country (§ 13b (1) UStG)"
   },
   {
    "fieldname": "amount_73",
    "fieldtype": "Currency",
-   "label": "Amount 73"
+   "label": "Box 73: Supplies subject to the Real Estate Transfer Tax Act (§ 13b (2) no. 3 UStG)"
   },
   {
    "fieldname": "amount_84",
    "fieldtype": "Currency",
-   "label": "Amount 84"
+   "label": "Box 84: Other supplies (§ 13b (2) nos. 1, 2, 4 to 12 UStG)"
   },
   {
    "fieldname": "col_rev_chg",
@@ -312,37 +312,37 @@
   {
    "fieldname": "tax_46",
    "fieldtype": "Currency",
-   "label": "Tax 46 (47)"
+   "label": "Box 47: Tax on box 46"
   },
   {
    "fieldname": "tax_73",
    "fieldtype": "Currency",
-   "label": "Tax 73 (74)"
+   "label": "Box 74: Tax on box 73"
   },
   {
    "fieldname": "sec_add",
    "fieldtype": "Section Break",
-   "label": "Additional Revenue"
+   "label": "E. Supplementary information on supplies"
   },
   {
    "fieldname": "amount_42",
    "fieldtype": "Currency",
-   "label": "Amount 42"
+   "label": "Box 42: Supplies by the first customer in intra-Community triangular transactions (§ 25b UStG)"
   },
   {
    "fieldname": "amount_60",
    "fieldtype": "Currency",
-   "label": "Amount 60"
+   "label": "Box 60: Taxable supplies for which the recipient owes the tax under § 13b (5) UStG"
   },
   {
    "fieldname": "amount_21",
    "fieldtype": "Currency",
-   "label": "Amount 21"
+   "label": "Box 21: Non-taxable services under § 18b sentence 1 no. 2 UStG"
   },
   {
    "fieldname": "amount_45",
    "fieldtype": "Currency",
-   "label": "Amount 45"
+   "label": "Box 45: Other non-taxable supplies (place of supply not in Germany)"
   },
   {
    "fieldname": "col_add",
@@ -351,13 +351,13 @@
   {
    "fieldname": "total_revenue_tax",
    "fieldtype": "Currency",
-   "label": "Total revenue tax",
+   "label": "VAT (line 37)",
    "read_only": 1
   },
   {
    "fieldname": "sec_pretax",
    "fieldtype": "Section Break",
-   "label": "Pretax"
+   "label": "F. Deductible input tax and adjustment of the input tax deduction"
   },
   {
    "fieldname": "col_pretax",
@@ -366,79 +366,79 @@
   {
    "fieldname": "tax_66",
    "fieldtype": "Currency",
-   "label": "Pretax"
+   "label": "Box 66: Input tax from invoices of other businesses (§ 15 (1) sentence 1 no. 1 UStG)"
   },
   {
    "fieldname": "tax_61",
    "fieldtype": "Currency",
-   "label": "Pretax IG"
+   "label": "Box 61: Input tax on intra-Community acquisitions of goods (§ 15 (1) sentence 1 no. 3 UStG)"
   },
   {
    "fieldname": "tax_62",
    "fieldtype": "Currency",
-   "label": "Pretax on import"
+   "label": "Box 62: Import VAT incurred (§ 15 (1) sentence 1 no. 2 UStG)"
   },
   {
    "fieldname": "tax_67",
    "fieldtype": "Currency",
-   "label": "Pretax 67"
+   "label": "Box 67: Input tax on supplies under § 13b UStG (§ 15 (1) sentence 1 no. 4 UStG)"
   },
   {
    "fieldname": "tax_63",
    "fieldtype": "Currency",
-   "label": "Pretax 63"
+   "label": "Box 63: Input tax calculated at general average rates (§ 23a UStG)"
   },
   {
    "fieldname": "tax_59",
    "fieldtype": "Currency",
-   "label": "Pretax IG vehicles"
+   "label": "Box 59: Input tax deduction for intra-Community supplies of new vehicles outside a business and by small businesses (§ 15 (4a) UStG)"
   },
   {
    "fieldname": "tax_64",
    "fieldtype": "Currency",
-   "label": "Correction on pretax"
+   "label": "Box 64: Adjustment of the input tax deduction (§ 15a UStG)"
   },
   {
    "fieldname": "total_pretax",
    "fieldtype": "Currency",
-   "label": "Total pretax",
+   "label": "Deductible input tax (lines 38 to 44)",
    "read_only": 1
   },
   {
    "fieldname": "sec_others",
    "fieldtype": "Section Break",
-   "label": "Others"
+   "label": "G. Other tax amounts"
   },
   {
    "fieldname": "tax_65",
    "fieldtype": "Currency",
-   "label": "Tax 65"
+   "label": "Box 65: Tax due to a change of the taxation method, and additional tax on taxed advance payments due to a change of the tax rate"
   },
   {
    "fieldname": "tax_69",
    "fieldtype": "Currency",
-   "label": "Tax 69"
+   "label": "Box 69: Tax amounts shown incorrectly or without entitlement in invoices (§ 14c UStG) and other tax amounts owed"
   },
   {
    "fieldname": "preliminary_tax",
    "fieldtype": "Currency",
-   "label": "Preliminay tax",
+   "label": "Remaining amount (line 45: line 37 less lines 38 to 44)",
    "read_only": 1
   },
   {
    "fieldname": "tax_39",
    "fieldtype": "Currency",
-   "label": "Deduction for delayed tax"
+   "label": "Box 39: Deduction of the fixed special advance payment for the permanent extension"
   },
   {
    "fieldname": "sec_tax",
    "fieldtype": "Section Break",
-   "label": "Tax amount"
+   "label": "H. Advance payment / surplus"
   },
   {
    "fieldname": "tax_due",
    "fieldtype": "Currency",
-   "label": "Tax due",
+   "label": "Box 83: Remaining VAT advance payment / remaining surplus",
    "read_only": 1
   },
   {
@@ -463,7 +463,7 @@
   {
    "fieldname": "tax_84",
    "fieldtype": "Currency",
-   "label": "Tax 84 (85)"
+   "label": "Box 85: Tax on box 84"
   },
   {
    "fieldname": "col_tax",
@@ -485,7 +485,7 @@
   {
    "fieldname": "sec_total_revenue",
    "fieldtype": "Section Break",
-   "label": "Total Revenue"
+   "label": "VAT (sum of lines 13 to 18 and 25 to 32)"
   },
   {
    "fieldname": "col_total_revenue",
@@ -493,7 +493,7 @@
   }
  ],
  "is_submittable": 1,
- "modified": "2024-06-28 11:52:00.309153",
+ "modified": "2026-12-17 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "ERPNextSwiss",
  "name": "VAT Declaration DE",

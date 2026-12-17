@@ -158,7 +158,11 @@ function recalculate(frm) {
     
     var preliminary_tax = total_revenue_tax - total_pretax;
     
-    var tax_due = preliminary_tax - cur_frm.doc.tax_39;
+    // Kz 83 = line 48 (line 45 + Kz 65 + Kz 69) - Kz 39 (Sondervorauszahlung)
+    var tax_due = preliminary_tax
+        + cur_frm.doc.tax_65
+        + cur_frm.doc.tax_69
+        - cur_frm.doc.tax_39;
     
     cur_frm.set_value('total_revenue_tax', total_revenue_tax);
     cur_frm.set_value('total_pretax', total_pretax);

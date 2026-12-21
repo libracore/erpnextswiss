@@ -316,14 +316,14 @@ def get_pain_version():
     xml_version = frappe.get_value("ERPNextSwiss Settings", "ERPNextSwiss Settings", "xml_version") or "09"
     return xml_version[:2]
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def execute_payment(ebics_connection, payment_proposal):
     """
     Endpoint for the payment proposal: transmit the payment file using the given ebics connection
     """
     if not frappe.has_permission("Payment Proposal", "submit", doc=payment_proposal):
         frappe.throw( _("Not permitted"), frappe.PermissionError )
-    if not frappe.has_permission("ebics Connection", "read", doc=ebics_connection):
+    if not frappe.has_permission("ebics Connection", "write", doc=ebics_connection):
         frappe.throw( _("Not permitted"), frappe.PermissionError )
         
     conn = frappe.get_doc("ebics Connection", ebics_connection)

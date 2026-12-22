@@ -211,7 +211,7 @@ class PaymentProposal(Document):
                     if cint(self.use_intermediate) == 1:
                         self.create_payment("Employee", employee, 
                             "Expense Claim", expense_claim.expense_claim, self.date,
-                            expense_claim.amount)
+                            expense_claim.amount, self.company)
             # add new payment record
             emp = frappe.get_doc("Employee", employee)
             if not emp.permanent_address:
@@ -241,11 +241,11 @@ class PaymentProposal(Document):
             salary_slip = frappe.get_doc("Salary Slip", salary.salary_slip)
             salary_slip.is_proposed = 1
             salary_slip.save()
-            # create payment on intermediate
+            # create payment on intermediate: on the target date, but not before the date of the payment proposal
             if self.use_intermediate == 1:
-                self.create_payment("Employee", employee, 
-                    "Salary Slip", salary.salary_slip, self.date,
-                    salary.amount)
+                self.create_payment("Employee", salary.employee, 
+                    "Salary Slip", salary.salary_slip, max(getdate(salary.target_date or self.date), getdate(self.date)),
+                    salary.amount, self.company)
             # add new payment record
             emp = frappe.get_doc("Employee", salary.employee)
             if not emp.permanent_address:
@@ -353,9 +353,11 @@ class PaymentProposal(Document):
                 amount = rounded(amount * frappe.get_value(reference_type, reference_name, "conversion_rate"), 2)
         elif reference_type == "Expense Claim":
             credit_to = frappe.get_value(reference_type, reference_name, "payable_account")
-        elif reference_type == "Expense Claim":
+        elif reference_type == "Salary Slip":
             credit_to = frappe.get_value("Company", 
                 frappe.get_value(reference_type, reference_name, "company"), "default_payroll_payable_account")
+        else:
+            frappe.throw( _("Payments on the intermediate account are not supported for {0}").format(reference_type) )
         # create new payment entry
         new_payment_entry = frappe.get_doc({
             'doctype': 'Payment Entry',
@@ -370,16 +372,19 @@ class PaymentProposal(Document):
             'paid_amount': amount,
             'reference_no': reference_name,
             'reference_date': date,
-            'remarks': PAYMENT_REMARKS.format(self.name),
-            'references': [{ 
+            'remarks': PAYMENT_REMARKS.format(self.name)
+        })
+        if reference_type != "Salary Slip":
+            # a salary slip cannot be referenced in a payment entry: the payment is booked against the
+            # employee on the payroll payable account and reconciled with the payroll journal entry
+            new_payment_entry.append('references', { 
                 'reference_doctype': reference_type,
                 'reference_name': reference_name,
                 'allocated_amount': amount,
                 'due_date': date,
                 'total_amount': amount,
                 'outstanding_amount': amount
-            }]
-        })
+            })
         inserted_payment_entry = new_payment_entry.insert()
         inserted_payment_entry.submit()
         frappe.db.commit()

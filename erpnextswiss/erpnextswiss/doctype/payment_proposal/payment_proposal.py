@@ -118,12 +118,12 @@ class PaymentProposal(Document):
                     due_date = datetime.strptime(purchase_invoice.due_date, "%Y-%m-%d")
                     if (purchase_invoice.skonto_date) and (skonto_date.date() >= datetime.now().date()):  
                         this_amount = purchase_invoice.skonto_amount    
-                        if exec_date.date() > skonto_date.date():
-                            exec_date = skonto_date
+                        line_date = skonto_date
                     else:
                         this_amount = purchase_invoice.amount
-                        if exec_date.date() > due_date.date():
-                            exec_date = due_date
+                        line_date = due_date
+                    if exec_date.date() > line_date.date():
+                        exec_date = line_date
                     payment_type = purchase_invoice.payment_type
                     if payment_type == "ESR" or self.individual_payments == 1:
                         # run as individual payment (not aggregated)
@@ -141,7 +141,7 @@ class PaymentProposal(Document):
                             amount=this_amount, 
                             currency=currency, 
                             reference=purchase_invoice.external_reference, 
-                            execution_date=skonto_date or due_date, 
+                            execution_date=line_date, 
                             esr_reference=purchase_invoice.esr_reference, 
                             esr_participation_number=purchase_invoice.esr_participation_number, 
                             bic=supl.bic,
@@ -154,11 +154,12 @@ class PaymentProposal(Document):
                     invoice = frappe.get_doc("Purchase Invoice", purchase_invoice.purchase_invoice)
                     invoice.is_proposed = 1
                     invoice.save()
-                    # create payment on intermediate
+                    # create payment on intermediate: on the date of the invoice line (due or skonto date),
+                    # but not before the date of the payment proposal (past due dates would end up in past periods)
                     if self.use_intermediate == 1:
                         
                         self.create_payment("Supplier", supplier, 
-                            "Purchase Invoice", purchase_invoice.purchase_invoice, exec_date,
+                            "Purchase Invoice", purchase_invoice.purchase_invoice, max(line_date.date(), getdate(self.date)),
                             purchase_invoice.amount, self.company)
             # make sure execution date is valid
             if exec_date < datetime.now():
@@ -209,7 +210,7 @@ class PaymentProposal(Document):
                     # create payment on intermediate
                     if cint(self.use_intermediate) == 1:
                         self.create_payment("Employee", employee, 
-                            "Expense Claim", expense_claim.expense_claim, exec_date,
+                            "Expense Claim", expense_claim.expense_claim, self.date,
                             expense_claim.amount)
             # add new payment record
             emp = frappe.get_doc("Employee", employee)
@@ -243,7 +244,7 @@ class PaymentProposal(Document):
             # create payment on intermediate
             if self.use_intermediate == 1:
                 self.create_payment("Employee", employee, 
-                    "Salary Slip", salary.salary_slip, exec_date,
+                    "Salary Slip", salary.salary_slip, self.date,
                     salary.amount)
             # add new payment record
             emp = frappe.get_doc("Employee", salary.employee)

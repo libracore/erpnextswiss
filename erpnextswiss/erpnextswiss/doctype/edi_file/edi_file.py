@@ -47,10 +47,10 @@ class EDIFile(Document):
             FROM `tabEDI File Pricat Item`
             LEFT JOIN `tabEDI File` ON `tabEDI File`.`name` = `tabEDI File Pricat Item`.`parent`
             WHERE
-                `tabEDI File Pricat Item`.`item_code` = "{item_code}"
-                AND `tabEDI File`.`edi_connection` = "{edi_connection}"
+                `tabEDI File Pricat Item`.`item_code` = %(item_code)s
+                AND `tabEDI File`.`edi_connection` = %(edi_connection)s
             ORDER BY `tabEDI File`.`modified` DESC;
-            """.format(item_code=item_code, edi_connection=self.edi_connection), as_dict=True)
+            """, {"item_code": item_code, "edi_connection": self.edi_connection}, as_dict=True)
         if len(previous_occurrences) > 0:
             # this item has occurred
             if cint(item.disabled) == 1:
@@ -65,12 +65,12 @@ class EDIFile(Document):
                 `tabItem Price`.`price_list_rate` AS `rate`
             FROM `tabItem Price`
             WHERE
-                `tabItem Price`.`price_list` = "{price_list}"
-                AND `tabItem Price`.`item_code` = "{item_code}"
+                `tabItem Price`.`price_list` = %(price_list)s
+                AND `tabItem Price`.`item_code` = %(item_code)s
                 AND (`tabItem Price`.`valid_from` IS NULL OR `tabItem Price`.`valid_from` <= CURDATE())
                 AND (`tabItem Price`.`valid_upto` IS NULL OR `tabItem Price`.`valid_upto` >= CURDATE())
             ORDER BY `tabItem Price`.`valid_from` DESC;
-            """.format(item_code=item_code, price_list=price_list), as_dict=True)
+            """, {"price_list": price_list, "item_code": item_code}, as_dict=True)
         if len(rates) > 0:
             details['rate'] = rates[0]['rate']
         else:
@@ -81,12 +81,12 @@ class EDIFile(Document):
                 `tabItem Price`.`price_list_rate` AS `rate`
             FROM `tabItem Price`
             WHERE
-                `tabItem Price`.`price_list` = "{price_list}"
-                AND `tabItem Price`.`item_code` = "{item_code}"
+                `tabItem Price`.`price_list` = %(price_list)s
+                AND `tabItem Price`.`item_code` = %(item_code)s
                 AND (`tabItem Price`.`valid_from` IS NULL OR `tabItem Price`.`valid_from` <= CURDATE())
                 AND (`tabItem Price`.`valid_upto` IS NULL OR `tabItem Price`.`valid_upto` >= CURDATE())
             ORDER BY `tabItem Price`.`valid_from` DESC;
-            """.format(item_code=item_code, price_list=retail_price_list), as_dict=True)
+            """, {"price_list": retail_price_list, "item_code": item_code}, as_dict=True)
         tax_factor = 1
         if self.taxes:
             for t in self.taxes:

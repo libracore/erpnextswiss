@@ -145,13 +145,13 @@ frappe.ui.form.on('Payment Proposal Expense', {
 
 function recalculate_total(frm) {
     var total = 0;
-    for (var i = 0; i < frm.doc.purchase_invoices.length; i++) {
+    for (var i = 0; i < (frm.doc.purchase_invoices || []).length; i++) {
         total += frm.doc.purchase_invoices[i].skonto_amount
     }
-    for (var i = 0; i < frm.doc.expenses.length; i++) {
+    for (var i = 0; i < (frm.doc.expenses || []).length; i++) {
         total += frm.doc.expenses[i].amount
     }
-    for (var i = 0; i < frm.doc.salaries.length; i++) {
+    for (var i = 0; i < (frm.doc.salaries || []).length; i++) {
         total += frm.doc.salaries[i].amount
     }
     cur_frm.set_value('total', total);

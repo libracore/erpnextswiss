@@ -11,7 +11,7 @@ import time
 from erpnextswiss.erpnextswiss.common_functions import get_building_number, get_street_name, get_pincode, get_city, get_primary_address, split_address_to_street_and_building
 from erpnextswiss.erpnextswiss.xml import validate_xml_against_xsd
 import html          # used to escape xml content
-from frappe.utils import cint, get_url_to_form, rounded, getdate
+from frappe.utils import cint, flt, get_url_to_form, rounded, getdate
 from unidecode import unidecode     # used to remove German/French-type special characters from bank identifieres
 import os
 import re
@@ -58,6 +58,10 @@ class PaymentProposal(Document):
             or not company_address.pincode
             or not company_address.city):
                 document_errors.append( _("Company address missing or incomplete.") )
+        # closing on the intermediate account with skonto deduction requires a skonto account
+        if cint(self.use_intermediate) == 1 and (not self.skonto_account or not self.skonto_cost_center):
+            if any(skonto_applies(purchase_invoice) for purchase_invoice in self.purchase_invoices):
+                document_errors.append( _("Please provide a skonto account and cost center.") )
         if self.pay_from_account:
             payment_account = frappe.get_doc('Account', self.pay_from_account)
             if not payment_account.iban:
@@ -160,7 +164,7 @@ class PaymentProposal(Document):
                         
                         self.create_payment("Supplier", supplier, 
                             "Purchase Invoice", purchase_invoice.purchase_invoice, max(line_date.date(), getdate(self.date)),
-                            purchase_invoice.amount, self.company)
+                            this_amount, self.company, outstanding_amount=purchase_invoice.amount)
             # make sure execution date is valid
             if exec_date < datetime.now():
                 exec_date = datetime.now()      # + timedelta(days=1)
@@ -344,13 +348,24 @@ class PaymentProposal(Document):
     
     def create_payment(self, party_type, party_name, 
                             reference_type, reference_name, date,
-                            amount, company):
+                            amount, company, outstanding_amount=None):
+        """
+        Pay a document from the intermediate account
+        
+        amount: the amount paid by the bank (with skonto deduction)
+        outstanding_amount: the amount that closes the document (default: amount); a difference is
+            booked as skonto deduction
+        """
+        if outstanding_amount is None:
+            outstanding_amount = amount
         intermediate_currency = frappe.get_cached_value("Account", self.intermediate_account, 'account_currency')
         if reference_type == "Purchase Invoice":
             credit_to = frappe.get_value(reference_type, reference_name, "credit_to")
             # if the document is in a foreign currency, calculate to expected value
             if frappe.get_value(reference_type, reference_name, "currency") != intermediate_currency:
-                amount = rounded(amount * frappe.get_value(reference_type, reference_name, "conversion_rate"), 2)
+                conversion_rate = frappe.get_value(reference_type, reference_name, "conversion_rate")
+                amount = rounded(amount * conversion_rate, 2)
+                outstanding_amount = rounded(outstanding_amount * conversion_rate, 2)
         elif reference_type == "Expense Claim":
             credit_to = frappe.get_value(reference_type, reference_name, "payable_account")
         elif reference_type == "Salary Slip":
@@ -380,11 +395,20 @@ class PaymentProposal(Document):
             new_payment_entry.append('references', { 
                 'reference_doctype': reference_type,
                 'reference_name': reference_name,
-                'allocated_amount': amount,
+                'allocated_amount': outstanding_amount,
                 'due_date': date,
-                'total_amount': amount,
-                'outstanding_amount': amount
+                'total_amount': outstanding_amount,
+                'outstanding_amount': outstanding_amount
             })
+            if flt(outstanding_amount - amount, 2):
+                # skonto: the document is closed with its full amount, the deduction reduces the expense
+                if not self.skonto_account or not self.skonto_cost_center:
+                    frappe.throw( _("Please provide a skonto account and cost center.") )
+                new_payment_entry.append('deductions', {
+                    'account': self.skonto_account,
+                    'cost_center': self.skonto_cost_center,
+                    'amount': flt(amount - outstanding_amount, 2)
+                })
         inserted_payment_entry = new_payment_entry.insert()
         inserted_payment_entry.submit()
         frappe.db.commit()
@@ -750,6 +774,12 @@ def release_from_payment_proposal(purchase_invoice):
         WHERE `purchase_invoice` = "{old_name}";""".format(new_name=new_name, old_name=pinv.name))
     frappe.db.commit()
     return
+
+def skonto_applies(purchase_invoice):
+    """True if the payment proposal pays this invoice with skonto deduction (skonto date not passed)"""
+    return bool(purchase_invoice.skonto_date) \
+        and getdate(purchase_invoice.skonto_date) >= datetime.now().date() \
+        and flt(purchase_invoice.skonto_amount, 2) < flt(purchase_invoice.amount, 2)
 
 def clean_str(s: str, max_len: int = 35) -> str:
     s = s.translate(TRANSLIT_CHARS)

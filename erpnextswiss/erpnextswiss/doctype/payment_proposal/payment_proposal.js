@@ -47,6 +47,22 @@ frappe.ui.form.on('Payment Proposal', {
                 }
             }
         }
+        cur_frm.fields_dict['skonto_account'].get_query = function(doc) {
+            return {
+                filters: {
+                    "is_group": 0,
+                    "company": frm.doc.company
+                }
+            }
+        }
+        cur_frm.fields_dict['skonto_cost_center'].get_query = function(doc) {
+            return {
+                filters: {
+                    "is_group": 0,
+                    "company": frm.doc.company
+                }
+            }
+        }
         // remove add grid buttons
         var grid_add_btns = document.getElementsByClassName("grid-add-row") || [];
         for (var b = 0; b < grid_add_btns.length; b++) {

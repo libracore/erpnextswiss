@@ -26,7 +26,9 @@
   "use_intermediate",
   "single_payment",
   "column_intermdiate_account",
-  "intermediate_account"
+  "intermediate_account",
+  "skonto_account",
+  "skonto_cost_center"
  ],
  "fields": [
   {
@@ -121,6 +123,21 @@
    "options": "Account"
   },
   {
+   "depends_on": "eval:doc.use_intermediate == '1'",
+   "description": "Skonto deducted when invoices are closed on the intermediate account",
+   "fieldname": "skonto_account",
+   "fieldtype": "Link",
+   "label": "Skonto Account",
+   "options": "Account"
+  },
+  {
+   "depends_on": "eval:doc.use_intermediate == '1'",
+   "fieldname": "skonto_cost_center",
+   "fieldtype": "Link",
+   "label": "Skonto Cost Center",
+   "options": "Cost Center"
+  },
+  {
    "fieldname": "section_overview",
    "fieldtype": "Section Break",
    "label": "Overview"
@@ -173,7 +190,7 @@
  ],
  "in_create": 1,
  "is_submittable": 1,
- "modified": "2025-01-17 16:18:03.484478",
+ "modified": "2026-12-24 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "ERPNextSwiss",
  "name": "Payment Proposal",

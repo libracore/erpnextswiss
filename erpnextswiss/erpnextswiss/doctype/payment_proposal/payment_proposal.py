@@ -359,13 +359,23 @@ class PaymentProposal(Document):
         if outstanding_amount is None:
             outstanding_amount = amount
         intermediate_currency = frappe.get_cached_value("Account", self.intermediate_account, 'account_currency')
+        # amounts: paid from the intermediate account (paid_amount), received on the party account and
+        # allocated to the document (received_amount, outstanding_amount: party account currency)
+        received_amount = amount
+        exchange_rate = 1           # party account currency -> intermediate (company) currency
         if reference_type == "Purchase Invoice":
             credit_to = frappe.get_value(reference_type, reference_name, "credit_to")
             # if the document is in a foreign currency, calculate to expected value
             if frappe.get_value(reference_type, reference_name, "currency") != intermediate_currency:
                 conversion_rate = frappe.get_value(reference_type, reference_name, "conversion_rate")
-                amount = rounded(amount * conversion_rate, 2)
-                outstanding_amount = rounded(outstanding_amount * conversion_rate, 2)
+                if frappe.get_cached_value("Account", credit_to, "account_currency") == intermediate_currency:
+                    # party account in the intermediate currency: pay and close in that currency
+                    amount = received_amount = rounded(amount * conversion_rate, 2)
+                    outstanding_amount = rounded(outstanding_amount * conversion_rate, 2)
+                else:
+                    # party account in the document currency: pay the converted amount, close in the document currency
+                    exchange_rate = conversion_rate
+                    amount = rounded(received_amount * conversion_rate, 2)
         elif reference_type == "Expense Claim":
             credit_to = frappe.get_value(reference_type, reference_name, "payable_account")
         elif reference_type == "Salary Slip":
@@ -383,8 +393,10 @@ class PaymentProposal(Document):
             'posting_date': date,
             'paid_from': self.intermediate_account,
             'paid_to': credit_to,
-            'received_amount': amount,
+            'received_amount': received_amount,
             'paid_amount': amount,
+            'source_exchange_rate': 1,
+            'target_exchange_rate': exchange_rate,
             'reference_no': reference_name,
             'reference_date': date,
             'remarks': PAYMENT_REMARKS.format(self.name)
@@ -400,14 +412,15 @@ class PaymentProposal(Document):
                 'total_amount': outstanding_amount,
                 'outstanding_amount': outstanding_amount
             })
-            if flt(outstanding_amount - amount, 2):
+            if flt(outstanding_amount - received_amount, 2):
                 # skonto: the document is closed with its full amount, the deduction reduces the expense
                 if not self.skonto_account or not self.skonto_cost_center:
                     frappe.throw( _("Please provide a skonto account and cost center.") )
                 new_payment_entry.append('deductions', {
                     'account': self.skonto_account,
                     'cost_center': self.skonto_cost_center,
-                    'amount': flt(amount - outstanding_amount, 2)
+                    # in company currency
+                    'amount': flt(amount - rounded(outstanding_amount * exchange_rate, 2), 2)
                 })
         inserted_payment_entry = new_payment_entry.insert()
         inserted_payment_entry.submit()
